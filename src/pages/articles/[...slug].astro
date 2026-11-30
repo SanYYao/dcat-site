@@ -18,12 +18,14 @@ const { Content } = await render(post);
 const { title, description, publishedAt, tags = [] } = post.data;
 ---
 
-<BaseLayout title={title} description={description}>
+<BaseLayout title={title} description={description} type="article" publishedAt={publishedAt}>
   <article class="article">
     <div class="wrap article-wrap">
       <header class="article-head">
         <p class="article-date">
-          {publishedAt.toLocaleString('zh-CN', { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Shanghai' })}
+          <time datetime={publishedAt.toISOString()}>
+            {publishedAt.toLocaleString('zh-CN', { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Shanghai' })}
+          </time>
         </p>
         <h1 class="article-title">{title}</h1>
         <div class="article-tags">

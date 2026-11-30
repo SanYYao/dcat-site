@@ -30,14 +30,14 @@ const entries = (await getCollection('diary'))
                   <div class="glass-specular-shell"></div>
                   <div class="diary-card-top">
                     <span class="diary-mood-icon" title={`心情: ${entry.data.mood}`}>{entry.data.mood}</span>
-                    <span class="diary-date">
+                    <time class="diary-date" datetime={entry.data.publishedAt.toISOString()}>
                       {entry.data.publishedAt.toLocaleString('zh-CN', {
                         month: 'short',
                         day: 'numeric',
                         weekday: 'short',
                         timeZone: 'Asia/Shanghai',
                       })}
-                    </span>
+                    </time>
                   </div>
                   <h3 class="diary-card-title">{entry.data.title}</h3>
                   <div class="diary-card-foot">

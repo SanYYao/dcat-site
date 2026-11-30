@@ -15,12 +15,12 @@ const { entry } = Astro.props;
 const { Content } = await render(entry);
 ---
 
-<BaseLayout title={entry.data.title} description={`死猫的日记 - ${entry.data.title}`} warm={true}>
+<BaseLayout title={entry.data.title} description={`死猫的日记 - ${entry.data.title}`} warm={true} type="article" publishedAt={entry.data.publishedAt}>
   <article class="diary-article wrap">
     <header class="diary-header">
       <div class="diary-meta">
         <span class="diary-mood">{entry.data.mood}</span>
-        <div class="diary-date-box">
+        <time class="diary-date-box" datetime={entry.data.publishedAt.toISOString()}>
           <span class="diary-date">
             {entry.data.publishedAt.toLocaleString('zh-CN', {
               year: 'numeric',
@@ -37,7 +37,7 @@ const { Content } = await render(entry);
               timeZone: 'Asia/Shanghai',
             })} 记
           </span>
-        </div>
+        </time>
       </div>
       <h1 class="diary-title">{entry.data.title}</h1>
     </header>
