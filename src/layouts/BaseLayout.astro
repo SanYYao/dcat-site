@@ -593,6 +593,12 @@ const mailtoUrl = `mailto:deadcat@dcat.sanyyao.com?subject=${mailSubject}&body=$
         .nav-capsules-group { gap: 3px; }
         .nav-capsule { padding: 7px 6px; font-size: 0.76rem; }
       }
+      /* 320 CSS px（iPhone SE 一类）：六颗一行真站不下了，实测右边缘 325 > 320 会出横向滚动 */
+      @media (max-width: 330px) {
+        .brand-capsule { padding: 7px 8px; }
+        .nav-capsules-group { gap: 2px; }
+        .nav-capsule { padding: 6px 5px; font-size: 0.72rem; }
+      }
       .nav-capsule:hover {
         color: #fff;
         transform: translateY(-2px);
