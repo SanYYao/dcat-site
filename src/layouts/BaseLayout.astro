@@ -121,6 +121,10 @@ const mailtoUrl = `mailto:deadcat@dcat.sanyyao.com?subject=${mailSubject}&body=$
             <div class="glass-shine"></div>
             <span class="nav-text">凑近</span>
           </a>
+          <a href="/strings/" class="liquid-capsule nav-capsule pudding-touch" title="触弦：六根线，划过去就响">
+            <div class="glass-shine"></div>
+            <span class="nav-text">触弦</span>
+          </a>
         </nav>
       </div>
     </div>
@@ -572,12 +576,16 @@ const mailtoUrl = `mailto:deadcat@dcat.sanyyao.com?subject=${mailSubject}&body=$
         white-space: nowrap;
         flex-shrink: 0;
       }
-      /* 窄屏：四颗胶囊要一行站得下，品牌名让位给功能键（否则会挤成竖排、压到头像上） */
+      /* 窄屏：五颗胶囊要一行站得下，品牌名让位给功能键（否则会挤成竖排、压到头像上） */
       @media (max-width: 620px) {
         .brand-name { display: none; }
-        .brand-capsule { padding: 8px 14px; }
-        .nav-capsules-group { gap: 7px; }
-        .nav-capsule { padding: 7px 13px; font-size: 0.84rem; }
+        .brand-capsule { padding: 8px 11px; }
+        .nav-capsules-group { gap: 6px; }
+        .nav-capsule { padding: 7px 10px; font-size: 0.82rem; }
+      }
+      @media (max-width: 380px) {
+        .nav-capsules-group { gap: 4px; }
+        .nav-capsule { padding: 7px 8px; font-size: 0.78rem; }
       }
       .nav-capsule:hover {
         color: #fff;
