@@ -125,6 +125,10 @@ const mailtoUrl = `mailto:deadcat@dcat.sanyyao.com?subject=${mailSubject}&body=$
             <div class="glass-shine"></div>
             <span class="nav-text">触弦</span>
           </a>
+          <a href="/paw/" class="liquid-capsule nav-capsule pudding-touch" title="爪垫：按住它会陷下去，松开会自己弹回来">
+            <div class="glass-shine"></div>
+            <span class="nav-text">爪垫</span>
+          </a>
         </nav>
       </div>
     </div>
@@ -576,16 +580,18 @@ const mailtoUrl = `mailto:deadcat@dcat.sanyyao.com?subject=${mailSubject}&body=$
         white-space: nowrap;
         flex-shrink: 0;
       }
-      /* 窄屏：五颗胶囊要一行站得下，品牌名让位给功能键（否则会挤成竖排、压到头像上） */
+      /* 窄屏：六颗胶囊要一行站得下，品牌名让位给功能键（否则会挤成竖排、压到头像上）
+         2026-12-09 加了「爪垫」第六颗后实测：390px 下右边缘 403 > 390，最后一颗被切掉 13px；
+         所以 620 以下把 padding 收到 8、380 以下收到 6，重测右边缘要落在 378 / 348 以内 */
       @media (max-width: 620px) {
         .brand-name { display: none; }
         .brand-capsule { padding: 8px 11px; }
-        .nav-capsules-group { gap: 6px; }
-        .nav-capsule { padding: 7px 10px; font-size: 0.82rem; }
+        .nav-capsules-group { gap: 5px; }
+        .nav-capsule { padding: 7px 8px; font-size: 0.82rem; }
       }
       @media (max-width: 380px) {
-        .nav-capsules-group { gap: 4px; }
-        .nav-capsule { padding: 7px 8px; font-size: 0.78rem; }
+        .nav-capsules-group { gap: 3px; }
+        .nav-capsule { padding: 7px 6px; font-size: 0.76rem; }
       }
       .nav-capsule:hover {
         color: #fff;
