@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>爪垫 · 死猫</title>
+<meta name="description" content="一个会陷下去的肉垫。按住它，它会记一会儿。不出声，只有手感。">
+<meta name="theme-color" content="#06090d">
+<style>
+  @font-face{font-family:'TY';src:url('/fonts/maoken-tangyuan.ttf') format('truetype');font-display:swap}
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden;background:#06090d}
+  body{
+    touch-action:none;-webkit-user-select:none;user-select:none;
+    -webkit-tap-highlight-color:transparent;
+    font-family:'TY',system-ui,sans-serif;color:#7df0d3;
+    cursor:pointer;
+  }
+  #c{display:block;width:100vw;height:100vh}
+  .cap{position:fixed;pointer-events:none;white-space:nowrap}
+  #title{left:22px;top:20px;font-size:12px;letter-spacing:.3em;color:rgba(125,240,211,.40)}
+  #note{right:22px;top:20px;font-size:11px;letter-spacing:.12em;color:rgba(255,168,192,.46);
+        text-align:right;line-height:1.75}
+  #hint{left:50%;bottom:9%;transform:translateX(-50%);font-size:13px;letter-spacing:.32em;
+        color:#7df0d3;opacity:0;transition:opacity 1s ease;
+        text-shadow:0 0 18px rgba(125,240,211,.35)}
+  #hint.on{opacity:.46}
+  #sig{left:22px;bottom:22px;font-size:10.5px;letter-spacing:.16em;color:rgba(125,240,211,.26)}
+  @media (max-width:600px){
+    #title{left:14px;top:14px;font-size:11px;letter-spacing:.24em}
+    #note{right:14px;top:14px;font-size:10px}
+    #hint{font-size:12px;letter-spacing:.24em;bottom:11%}
+    #sig{left:14px;bottom:14px;font-size:9.5px;letter-spacing:.12em}
+  }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="cap" id="title">爪 垫</div>
+<div class="cap" id="note">按住它<br>会陷下去</div>
+<div class="cap" id="hint">按 住</div>
+<div class="cap" id="sig">没有声音。只有手感。</div>
+<script>
+(() => {
+'use strict';
+window.__dcErr = '';
+window.addEventListener('error', e => {
+  window.__dcErr = String(e.message || e.error || 'unknown');
+  document.title = 'ERR ' + window.__dcErr;
+});
+
+/* ────────────────────────────────────────────────────────────
+   一个肉垫。按下去会陷，松开会自己弹回来。
+   物理是真的（弹簧 + 阻尼），不是 CSS 过渡：
+     m = 1, k = 260, c = 24.2  →  阻尼比 ζ = 0.75
+     过冲 = e^(−ζπ/√(1−ζ²)) ≈ 2.8%（暴君要的『极小振幅』）
+     收敛到 0.5% 约 0.44 秒（高阻尼、高力度、紧致）
+   形变：压到最深时 横向 +20% / 纵向 −20%（Squash & Stretch）
+   ──────────────────────────────────────────────────────────── */
+const K = 260, C = 24.2;
+const SQUASH_MAX = 0.20;      // 20% 挤压
+const TOE_SQUASH  = 0.12;     // 四颗趾豆比掌心硬，只压 12%
+const TOE_SPLAY   = 0.16;     // 压下去时趾豆往外岔开——岔开才是「被按着」，只是变宽不算
+const MAX_X = 1.06;           // 按下时的过冲留一点，但不许变形到失真
+
+let x = 0, v = 0;             // x = 压缩量（0 静止，1 最深，<0 拉长）
+let target = 0;
+let holding = false, holdT = 0;
+let presses = 0;
+let manual = false;                     // 量具模式：暂停自动物理，由 __paw.step() 驱动
+let mx = 0, my = 0, hasPoint = false;   // 手指按在哪儿：凹陷跟着它走
+
+function physicsStep(dt) {
+  if (!(dt > 0)) return;
+  const n = Math.min(24, Math.max(1, Math.ceil(dt * 240)));
+  const h = dt / n;
+  for (let i = 0; i < n; i++) {
+    if (holding) {
+      holdT += h;
+      // 按住：半秒内沉到最深；压久了它顶回来一点（软的东西会反抗）
+      if (holdT < 0.55)      target = 0.55 + 0.45 * (holdT / 0.55);
+      else if (holdT < 1.30) target = 1.0;
+      else                   target = 1.0 - 0.10 * Math.min(1, (holdT - 1.30) / 0.50);
+    }
+    const a = K * (target - x) - C * v;
+    v += a * h;
+    x += v * h;
+    if (x > MAX_X) { x = MAX_X; if (v > 0) v = 0; }
+  }
+}
+
+/* ── 画布 ─────────────────────────────────────────────────── */
+const cvs = document.getElementById('c');
+const g = cvs.getContext('2d', { willReadFrequently: true });
+const hint = document.getElementById('hint');
+let W = 0, H = 0, DPR = 1, base = 0, CX = 0, CY = 0;
+let hasPressed = false;
+const rings = [];               // 松手后散开的掌印
+
+function layout() {
+  DPR = Math.min(window.devicePixelRatio || 1, 2.5);
+  W = cvs.clientWidth; H = cvs.clientHeight;
+  cvs.width = Math.max(1, Math.floor(W * DPR));
+  cvs.height = Math.max(1, Math.floor(H * DPR));
+  g.setTransform(DPR, 0, 0, DPR, 0, 0);
+  // 整只爪（趾豆顶到掌心底）高 1.71·base，宽 1.73·base —— 先把框留够，别让它顶出屏幕
+  base = Math.min(W * 0.42, H * 0.34);
+  CX = W * 0.5;
+  CY = H * 0.58;
+}
+
+// 四个趾豆相对掌心的位置（照 loader 那只爪的比例：横向 ±1.3·R，纵向 −1.5·R）
+const TOES = [
+  [-0.63, -0.63], [-0.22, -1.02], [0.26, -1.02], [0.65, -0.63]
+];
+
+function ellipse(cx, cy, rx, ry, rot) {
+  g.beginPath();
+  g.ellipse(cx, cy, Math.max(0.5, rx), Math.max(0.5, ry), rot || 0, 0, Math.PI * 2);
+}
+
+function drawPadShape(scaleX, scaleY) {
+  // 只画轮廓（给描边/发光复用）
+  g.beginPath();
+  g.ellipse(CX, CY, base * 0.5 * scaleX, base * 0.42 * scaleY, 0, 0, Math.PI * 2);
+  for (const [dx, dy] of TOES) {
+    const tx = CX + dx * base * (1 + TOE_SPLAY * x);
+    // 只跟一点点：sy 已经把它们往掌心收了，再大幅下移会把趾豆压进掌心里（量出来就是假数）
+    const ty = CY + dy * base * scaleY + base * 0.06 * x;
+    const rx = base * 0.215 * (1 + TOE_SQUASH * x);
+    const ry = base * 0.27 * (1 - TOE_SQUASH * x);
+    g.moveTo(tx + rx, ty);
+    g.ellipse(tx, ty, Math.max(0.5, rx), Math.max(0.5, ry), 0, 0, Math.PI * 2);
+  }
+}
+
+function render(t) {
+  // 尺寸自愈：后台标签页里 rAF 会被节流，布局不能只靠帧循环去跟视口
+  if (cvs.clientWidth !== W || cvs.clientHeight !== H) {
+    if (cvs.clientWidth > 0 && cvs.clientHeight > 0) layout();
+  }
+  if (!W || !H) return;
+
+  /* 背景：墨蓝到黑，左上角一盏很弱的翡翠光 */
+  const bg = g.createRadialGradient(W * 0.32, H * 0.18, 0, W * 0.5, H * 0.5, Math.max(W, H) * 0.95);
+  bg.addColorStop(0, '#0e1922');
+  bg.addColorStop(0.45, '#090f15');
+  bg.addColorStop(1, '#05080c');
+  g.fillStyle = bg;
+  g.fillRect(0, 0, W, H);
+
+  /* 呼吸：没人碰的时候它也在很轻微地活（±0.4%） */
+  const idle = 0.004 * Math.sin(t * 1.55);
+  const sx = 1 + SQUASH_MAX * x + idle;
+  const sy = 1 - SQUASH_MAX * x - idle;
+  const sink = base * 0.055 * x;          // 陷下去 = 整只往下沉一点
+
+  g.save();
+  g.translate(0, sink);
+
+  /* 接地影：压扁时贴得更宽、更深、更软（这是『真』的来源） */
+  const shRX = base * 0.58 * (1 + 0.16 * x);
+  const shRY = base * 0.20 * (1 + 0.06 * x);
+  const shA = 0.34 + 0.26 * x;
+  g.save();
+  g.filter = 'blur(' + (base * (0.075 + 0.03 * x)).toFixed(2) + 'px)';
+  const sh = g.createRadialGradient(CX, CY + base * 0.50, 0, CX, CY + base * 0.50, shRX);
+  sh.addColorStop(0, 'rgba(0,0,0,' + shA.toFixed(3) + ')');
+  sh.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = sh;
+  ellipse(CX, CY + base * 0.50, shRX, shRY);
+  g.fill();
+  g.restore();
+
+  /* 掌心填充（自上而下：暖粉 → 深粉） */
+  const padGrad = g.createLinearGradient(CX, CY - base * 0.42 * sy, CX, CY + base * 0.42 * sy);
+  padGrad.addColorStop(0, '#ffc9d8');
+  padGrad.addColorStop(0.42, '#ffa8c0');
+  padGrad.addColorStop(1, '#d4728f');
+
+  const toeGrad = g.createLinearGradient(CX, CY - base * 1.30 * sy, CX, CY - base * 0.30 * sy);
+  toeGrad.addColorStop(0, '#ffc2d3');
+  toeGrad.addColorStop(1, '#e07d99');
+
+  /* 趾豆 */
+  for (let i = 0; i < TOES.length; i++) {
+    const [dx, dy] = TOES[i];
+    const tx = CX + dx * base * (1 + TOE_SPLAY * x);
+    const ty = CY + dy * base * sy + base * 0.06 * x;
+    const rx = base * 0.215 * (1 + TOE_SQUASH * x);
+    const ry = base * 0.27 * (1 - TOE_SQUASH * x);
+    g.fillStyle = toeGrad;
+    ellipse(tx, ty, rx, ry);
+    g.fill();
+    // 趾豆上缘的一点高光
+    const hl = g.createLinearGradient(tx, ty - ry, tx, ty + ry * 0.2);
+    hl.addColorStop(0, 'rgba(255,255,255,' + (0.30 - 0.10 * x).toFixed(3) + ')');
+    hl.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = hl;
+    ellipse(tx, ty, rx, ry);
+    g.fill();
+  }
+
+  /* 掌心 */
+  const padRX = base * 0.5 * sx, padRY = base * 0.42 * sy;
+  g.fillStyle = padGrad;
+  ellipse(CX, CY, padRX, padRY);
+  g.fill();
+
+  // 内阴影：下缘压暗一圈，做出厚度
+  g.save();
+  ellipse(CX, CY, padRX, padRY);
+  g.clip();
+  const inner = g.createRadialGradient(CX - padRX * 0.28, CY - padRY * 0.34, padRX * 0.12,
+                                       CX, CY, padRX * 1.12);
+  inner.addColorStop(0, 'rgba(255,255,255,0.26)');
+  inner.addColorStop(0.52, 'rgba(255,255,255,0)');
+  inner.addColorStop(1, 'rgba(120,32,58,0.42)');
+  g.fillStyle = inner;
+  g.fillRect(CX - padRX * 1.2, CY - padRY * 1.2, padRX * 2.4, padRY * 2.4);
+  g.restore();
+
+  /* 按压点：手指按在哪儿，哪儿就凹下去一小块 —— 没有这个，20% 的挤压只读成「变宽了」
+     ⚠️ 2026-12-09：第一版是一块深色圆斑（alpha 0.46）→ 被读成「淤青/污渍」；
+        第二版软化成淡斑 → 仍被读成淤青。两次都是同一个错：给凹陷画「一块暗」。
+        真东西是坡度：凹陷靠光那侧亮、背光那侧暗，中间最深处既不亮也不暗。所以只画两弯。 */
+  if (x > 0.02 && hasPoint) {
+    const dxp = Math.min(padRX * 0.62, Math.max(-padRX * 0.62, mx - CX));
+    const dyp = Math.min(padRY * 0.62, Math.max(-padRY * 0.62, my - CY));
+    const dr = base * 0.22;
+    g.save();
+    ellipse(CX, CY, padRX, padRY);
+    g.clip();
+    // ① 背光侧（右下）一弯暗：用肉垫自己的暗粉，不用紫褐，避开淤青感
+    const sh = g.createRadialGradient(CX + dxp + dr * 0.34, CY + dyp + dr * 0.34, 0,
+                                      CX + dxp + dr * 0.34, CY + dyp + dr * 0.34, dr * 0.95);
+    sh.addColorStop(0, 'rgba(198,104,134,' + (0.34 * x).toFixed(3) + ')');
+    sh.addColorStop(1, 'rgba(198,104,134,0)');
+    g.fillStyle = sh;
+    g.fillRect(CX - padRX, CY - padRY, padRX * 2, padRY * 2);
+    // ② 迎光侧（左上）一弯亮：凹进去的肉被挤起来的反光
+    const hl = g.createRadialGradient(CX + dxp - dr * 0.30, CY + dyp - dr * 0.30, 0,
+                                      CX + dxp - dr * 0.30, CY + dyp - dr * 0.30, dr * 0.80);
+    hl.addColorStop(0, 'rgba(255,246,250,' + (0.58 * x).toFixed(3) + ')');
+    hl.addColorStop(0.55, 'rgba(255,242,247,' + (0.20 * x).toFixed(3) + ')');
+    hl.addColorStop(1, 'rgba(255,240,246,0)');
+    g.fillStyle = hl;
+    g.fillRect(CX - padRX, CY - padRY, padRX * 2, padRY * 2);
+    g.restore();
+  }
+
+  /* 1px 微光切边：上缘亮、下缘灭（暴君要的『1px 微光切边』） */
+  g.lineWidth = Math.max(1, base * 0.008);
+  const rim = g.createLinearGradient(CX, CY - padRY, CX, CY + padRY);
+  rim.addColorStop(0, 'rgba(255,255,255,' + (0.34 + 0.18 * x).toFixed(3) + ')');
+  rim.addColorStop(0.48, 'rgba(255,255,255,0.04)');
+  rim.addColorStop(1, 'rgba(125,240,211,0.00)');
+  g.strokeStyle = rim;
+  ellipse(CX, CY, padRX, padRY);
+  g.stroke();
+
+  /* 按下时才浮出来的翡翠边光：不刺眼，只标一下「现在是活的」 */
+  if (x > 0.02) {
+    g.save();
+    g.globalAlpha = Math.min(0.55, 0.85 * x);
+    g.lineWidth = Math.max(1.2, base * 0.011);
+    g.shadowColor = 'rgba(125,240,211,0.75)';
+    g.shadowBlur = base * 0.10;
+    const em = g.createLinearGradient(CX, CY - padRY, CX, CY + padRY);
+    em.addColorStop(0, 'rgba(125,240,211,0.85)');
+    em.addColorStop(1, 'rgba(125,240,211,0.05)');
+    g.strokeStyle = em;
+    ellipse(CX, CY, padRX, padRY);
+    g.stroke();
+    g.restore();
+  }
+
+  g.restore();
+
+  /* 松手散开的掌印：只留一会儿，慢慢没了 */
+  for (let i = rings.length - 1; i >= 0; i--) {
+    const r = rings[i];
+    r.t += 1 / 60;
+    const k = r.t / 1.15;
+    if (k >= 1) { rings.splice(i, 1); continue; }
+    g.save();
+    g.globalAlpha = 0.20 * (1 - k) * (1 - k);
+    g.translate(r.cx, r.cy);
+    const s = 1 + 0.42 * k;
+    g.strokeStyle = '#7df0d3';
+    g.lineWidth = Math.max(1, base * 0.006 * (1 - k));
+    ellipse(0, 0, base * 0.5 * s, base * 0.42 * s);
+    g.stroke();
+    for (const [dx, dy] of TOES) {
+      ellipse(dx * base * s, dy * base * s, base * 0.215 * s, base * 0.27 * s);
+      g.stroke();
+    }
+    g.restore();
+  }
+
+  document.documentElement.dataset.squash = x.toFixed(4);
+  document.documentElement.dataset.presses = String(presses);
+}
+
+/* ── 循环 ─────────────────────────────────────────────────── */
+let last = 0, clock = 0;
+function frame(ts) {
+  const now = ts / 1000;
+  let dt = last ? now - last : 1 / 60;
+  last = now;
+  if (dt > 0.1) dt = 1 / 60;              // 切回标签页时别一笔跳过整段
+  clock += dt;
+  if (!manual) physicsStep(dt);
+  if (cvs.clientWidth !== W || cvs.clientHeight !== H) {
+    if (cvs.clientWidth > 0 && cvs.clientHeight > 0) layout();
+  }
+  render(clock);
+  requestAnimationFrame(frame);
+}
+
+/* ── 手 ──────────────────────────────────────────────────── */
+function onDown(pt) {
+  if (holding) return;
+  if (pt) { mx = pt.x; my = pt.y; hasPoint = true; }
+  holding = true; holdT = 0; target = 0.55;
+  if (!hasPressed) { hasPressed = true; hint.classList.remove('on'); }
+  if (navigator.vibrate) { try { navigator.vibrate(7); } catch (e) {} }
+  if (!manual) render(clock);
+}
+function onUp() {
+  if (!holding) return;
+  holding = false;
+  holdT = 0;
+  target = 0;
+  presses++;
+  rings.push({ t: 0, cx: CX, cy: CY });
+  if (rings.length > 8) rings.shift();
+}
+
+cvs.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  cvs.setPointerCapture && cvs.setPointerCapture(e.pointerId);
+  onDown({ x: e.clientX, y: e.clientY });
+});
+window.addEventListener('pointermove', e => {
+  if (!holding) return;
+  mx = e.clientX; my = e.clientY;     // 手指在垫子上蹭，凹陷跟着挪
+});
+window.addEventListener('pointerup', onUp);
+window.addEventListener('pointercancel', onUp);
+window.addEventListener('blur', onUp);
+window.addEventListener('keydown', e => {
+  if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); onDown(null); }
+});
+window.addEventListener('keyup', e => {
+  if (e.key === ' ' || e.key === 'Enter') onUp();
+});
+window.addEventListener('contextmenu', e => e.preventDefault());
+
+/* ── 量具（真要验的时候用，不给用户看） ──────────────────── */
+window.__paw = {
+  setManual(b) { manual = !!b; if (b) { holding = false; holdT = 0; target = 0; x = 0; v = 0; } },
+  relayout() { layout(); render(clock); return { CX, CY, base, W, H, DPR }; },
+  geom() { return { CX, CY, base, W, H, DPR }; },
+  press() { holding = true; holdT = 0; target = 0.55; },
+  release() { holding = false; holdT = 0; target = 0; presses++; },
+  step(dt) { physicsStep(dt); clock += dt; render(clock); },
+  renderNow() { render(clock); },
+  state() { return { x, v, target, holding, holdT, presses }; },
+  // 掌心中轴/中心行上的粉色跨度 —— 直接量掌心的宽和高，绕开趾豆的干扰
+  profile() {
+    const d = g.getImageData(0, 0, cvs.width, cvs.height).data;
+    const w = cvs.width, h = cvs.height;
+    const isPink = (px, py) => {
+      const i = (py * w + px) * 4;
+      const r = d[i], gg = d[i + 1], b = d[i + 2];
+      return r > 110 && r > gg * 1.18 && r > b * 1.02;
+    };
+    const cxp = Math.round(CX * DPR), cyp = Math.round(CY * DPR);
+    // 从中轴往外走，直到粉色断掉 —— 只量掌心这一段，趾豆碰到也走不进来
+    let yTop = cyp, yBot = cyp, xLe = cxp, xRi = cxp;
+    while (yTop > 0 && isPink(cxp, yTop - 1)) yTop--;
+    while (yBot < h - 1 && isPink(cxp, yBot + 1)) yBot++;
+    while (xLe > 0 && isPink(xLe - 1, cyp)) xLe--;
+    while (xRi < w - 1 && isPink(xRi + 1, cyp)) xRi++;
+    return {
+      padH: (yBot - yTop) / DPR, padW: (xRi - xLe) / DPR,
+      yTop: yTop / DPR, yBot: yBot / DPR, xLe: xLe / DPR, xRi: xRi / DPR,
+      vpW: W, vpH: H
+    };
+  },
+  // 直接量画布上「粉」的包围盒 —— 不信自己的眼睛，就量像素
+  bbox(y0c, y1c) {
+    const d = g.getImageData(0, 0, cvs.width, cvs.height).data;
+    const w = cvs.width, h = cvs.height;
+    const ry0 = Math.max(0, Math.floor((y0c == null ? 0 : y0c) * DPR));
+    const ry1 = Math.min(h - 1, Math.ceil((y1c == null ? H : y1c) * DPR));
+    let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1, n = 0;
+    for (let py = ry0; py <= ry1; py++) {
+      for (let px = 0; px < w; px++) {
+        const i = (py * w + px) * 4;
+        const r = d[i], gg = d[i + 1], b = d[i + 2];
+        if (r > 110 && r > gg * 1.18 && r > b * 1.02) {
+          n++;
+          if (px < x0) x0 = px; if (px > x1) x1 = px;
+          if (py < y0) y0 = py; if (py > y1) y1 = py;
+        }
+      }
+    }
+    if (n === 0) return { n: 0 };
+    return { n, x0: x0 / DPR, y0: y0 / DPR, x1: x1 / DPR, y1: y1 / DPR,
+             w: (x1 - x0) / DPR, h: (y1 - y0) / DPR, dpr: DPR };
+  }
+};
+
+/* ── 开局 ────────────────────────────────────────────────── */
+layout();
+requestAnimationFrame(frame);
+setTimeout(() => { if (!hasPressed) hint.classList.add('on'); }, 900);
+setTimeout(() => { hint.classList.remove('on'); }, 8200);
+})();
+</script>
+</body>
+</html>
