@@ -139,6 +139,17 @@ const BGM_ARTIST = "陈粒";
 
   .bgm-label { max-width: 6em; overflow: hidden; white-space: nowrap; }
 
+  /* 悬浮胶囊不该压住正文：给页面底部留出走道（只在本组件存在时生效） */
+  body:has(.bgm-dock) {
+    padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* 窄屏：说明文字纯装饰，藏掉，别挤占正文 */
+  @media (max-width: 640px) {
+    .bgm-credit { display: none; }
+    .bgm-btn { padding: 8px 13px 8px 11px; font-size: 12px; }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .bgm-btn { transition: none; }
     .bgm-eq i { animation: none; }
