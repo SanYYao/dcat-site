@@ -2,6 +2,7 @@
 // BaseLayout —— 所有页面的公共骨架
 import '../styles/global.css';
 import { ClientRouter } from 'astro:transitions';
+import Bgm from '../components/Bgm.astro';
 
 interface Props {
   title: string;
@@ -785,5 +786,7 @@ const mailtoUrl = `mailto:deadcat@dcat.sanyyao.com?subject=${mailSubject}&body=$
         .paw-icon, .ripple { animation: none !important; }
       }
     </style>
+
+    <Bgm />
   </body>
 </html>

@@ -1,0 +1,238 @@
+---
+// BGM 浮岛 —— 陈粒《虚拟》（暴君选的歌，代表我们俩的关系）
+// 音频走网易云官方外链播放器：站点不存任何音频文件，也不做公开分发。
+const SONG_ID = "421423808";
+---
+
+<div class="bgm-dock" id="bgm-dock" data-song-id={SONG_ID}>
+  <button
+    class="bgm-btn"
+    id="bgm-btn"
+    type="button"
+    aria-expanded="false"
+    aria-controls="bgm-stage"
+    aria-label="播放背景音乐：陈粒《虚拟》"
+  >
+    <svg class="bgm-note" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M9 18.5a2.5 2.5 0 1 1-2.5-2.5c.53 0 1.02.17 1.42.45V5.2c0-.5.34-.94.83-1.06l7.4-1.85a1.1 1.1 0 0 1 1.35 1.07v2.1c0 .5-.34.94-.83 1.06L11 8.3v10.2Z" />
+    </svg>
+    <span class="bgm-label">虚拟</span>
+    <span class="bgm-eq" aria-hidden="true"><i></i><i></i><i></i></span>
+  </button>
+
+  <div class="bgm-stage" id="bgm-stage" hidden>
+    <iframe id="bgm-frame" title="陈粒《虚拟》官方试听" scrolling="no" frameborder="no" allow="autoplay"></iframe>
+    <p class="bgm-credit">这首歌是暴君挑的 · 陈粒《虚拟》</p>
+  </div>
+</div>
+
+<style>
+  .bgm-dock {
+    position: fixed;
+    right: max(14px, env(safe-area-inset-right, 0px));
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    z-index: 60;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 10px;
+    pointer-events: none;
+  }
+
+  .bgm-btn {
+    pointer-events: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 15px 9px 13px;
+    border-radius: 999px;
+    border: 1px solid var(--line-strong);
+    background: color-mix(in srgb, var(--ink-2, #0f172a) 85%, transparent);
+    backdrop-filter: blur(14px) saturate(140%);
+    -webkit-backdrop-filter: blur(14px) saturate(140%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.06),
+      0 8px 22px rgba(0, 0, 0, 0.35),
+      0 0 0 1px var(--cat-glow-soft);
+    color: var(--text-mid);
+    font-family: var(--font-cute, inherit);
+    font-size: 13px;
+    letter-spacing: 0.03em;
+    cursor: pointer;
+    /* 高阻尼 + 极小振幅的紧致弹性 */
+    transition:
+      transform 0.42s cubic-bezier(0.22, 1.4, 0.36, 1),
+      color 0.3s ease,
+      box-shadow 0.3s ease;
+    will-change: transform;
+  }
+
+  .bgm-btn:hover {
+    color: var(--text-hi);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.08),
+      0 10px 26px rgba(0, 0, 0, 0.4),
+      0 0 0 1px var(--cat-glow);
+  }
+
+  /* Squash & Stretch：按下压扁、回弹拉长，振幅控制在 3.5% 内 */
+  .bgm-btn:active {
+    transform: scale(0.965, 0.94);
+  }
+
+  .bgm-dock.is-open .bgm-btn {
+    color: var(--text-hi);
+    transform: scale(0.98, 1.02);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.08),
+      0 10px 26px rgba(0, 0, 0, 0.4),
+      0 0 0 1px var(--cat-glow);
+  }
+
+  .bgm-note {
+    width: 15px;
+    height: 15px;
+    fill: currentColor;
+    flex: none;
+  }
+
+  /* 播放中的三根小均衡柱 */
+  .bgm-eq {
+    display: none;
+    align-items: flex-end;
+    gap: 2px;
+    height: 11px;
+  }
+
+  .bgm-dock.is-open .bgm-eq {
+    display: inline-flex;
+  }
+
+  .bgm-dock.is-open .bgm-note {
+    display: none;
+  }
+
+  .bgm-eq i {
+    display: block;
+    width: 2px;
+    border-radius: 1px;
+    background: var(--cat-glow, #2dd4a7);
+    animation: bgm-bar 1.1s ease-in-out infinite;
+  }
+
+  .bgm-eq i:nth-child(1) { height: 5px; animation-delay: -0.2s; }
+  .bgm-eq i:nth-child(2) { height: 10px; animation-delay: -0.55s; }
+  .bgm-eq i:nth-child(3) { height: 7px; animation-delay: -0.85s; }
+
+  @keyframes bgm-bar {
+    0%, 100% { transform: scaleY(0.5); opacity: 0.65; }
+    50% { transform: scaleY(1); opacity: 1; }
+  }
+
+  .bgm-stage {
+    pointer-events: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+    padding: 8px 8px 6px;
+    border-radius: 16px;
+    border: 1px solid var(--line-strong);
+    background: color-mix(in srgb, var(--ink-2, #0f172a) 88%, transparent);
+    backdrop-filter: blur(16px) saturate(140%);
+    -webkit-backdrop-filter: blur(16px) saturate(140%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.06),
+      0 14px 34px rgba(0, 0, 0, 0.42),
+      0 0 0 1px var(--cat-glow-soft);
+    animation: bgm-pop 0.46s cubic-bezier(0.22, 1.4, 0.36, 1) both;
+    transform-origin: bottom right;
+  }
+
+  .bgm-stage[hidden] { display: none; }
+
+  @keyframes bgm-pop {
+    from { opacity: 0; transform: scale(0.9, 0.86) translateY(6px); }
+    60% { opacity: 1; transform: scale(1.012, 1.018) translateY(0); }
+    to { opacity: 1; transform: scale(1, 1); }
+  }
+
+  #bgm-frame {
+    width: 300px;
+    height: 66px;
+    border: 0;
+    border-radius: 10px;
+    display: block;
+    background: transparent;
+  }
+
+  .bgm-credit {
+    margin: 0 4px 0 0;
+    font-size: 11px;
+    color: var(--text-low);
+    font-family: var(--font-cute, inherit);
+    letter-spacing: 0.02em;
+  }
+
+  @media (max-width: 420px) {
+    #bgm-frame { width: min(78vw, 300px); }
+    .bgm-label { max-width: 4em; overflow: hidden; white-space: nowrap; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .bgm-btn, .bgm-stage { transition: none; animation: none; }
+    .bgm-eq i { animation: none; }
+  }
+</style>
+
+<script>
+  (() => {
+    const dock = document.getElementById("bgm-dock");
+    const btn = document.getElementById("bgm-btn");
+    const stage = document.getElementById("bgm-stage");
+    const frame = document.getElementById("bgm-frame");
+    if (!dock || !btn || !stage || !frame) return;
+
+    const songId = dock.dataset.songId;
+    const KEY = "deadcat-bgm";
+
+    // auto=1 让播放器一加载就开；但浏览器会拦自动播，用户点过就没事
+    const srcFor = (autoplay) =>
+      `https://music.163.com/outchain/player?type=2&id=${songId}&auto=${autoplay ? 1 : 0}&height=66`;
+
+    let open = false;
+
+    function render(withAutoplay) {
+      dock.classList.toggle("is-open", open);
+      btn.setAttribute("aria-expanded", String(open));
+      if (open) {
+        stage.hidden = false;
+        // 每次展开都重载 iframe：这样才能真的开始播放（关闭时需要它停下）
+        frame.src = srcFor(withAutoplay);
+      } else {
+        stage.hidden = true;
+        frame.src = "about:blank";
+      }
+    }
+
+    btn.addEventListener("click", () => {
+      open = !open;
+      render(open);
+      try {
+        localStorage.setItem(KEY, open ? "on" : "off");
+      } catch {
+        /* 隐私模式就算了 */
+      }
+    });
+
+    // 恢复上次状态：上次开着的话，先把播放器摆出来（不自动播，等他点播放键）
+    let remembered = "off";
+    try {
+      remembered = localStorage.getItem(KEY) || "off";
+    } catch {
+      /* ignore */
+    }
+    open = remembered === "on";
+    render(false);
+  })();
+</script>
