@@ -23,7 +23,6 @@ const BGM_ARTIST = "陈粒";
       <span class="bgm-eq" aria-hidden="true"><i></i><i></i><i></i></span>
     </button>
     <p class="bgm-credit">这首歌是暴君挑的 · {BGM_ARTIST}《{BGM_TITLE}》</p>
-    <audio id="bgm-audio" preload="none" loop playsinline referrerpolicy="origin"></audio>
   </div>
 )}
 
@@ -158,14 +157,30 @@ const BGM_ARTIST = "陈粒";
 
 <script>
   (() => {
+    const boot = () => {
     const dock = document.getElementById("bgm-dock");
     if (!dock) return;
     const btn = document.getElementById("bgm-btn");
-    const audio = document.getElementById("bgm-audio");
-    if (!btn || !audio) return;
+    if (!btn) return;
+
+    // Astro 的 ClientRouter 切页时会跑 reifyMediaElements()——把新页面里所有
+    // <audio>/<video> 换成全新节点（transition:persist 也拦不住，源码摆在那）。
+    // 所以这枚 <audio> 不放模板里：只在 JS 里建一次、挂在 window 上，每次切页后
+    // 挂回 body。歌才不会从 0 秒重来。
+    let audio = window.__deadcatBgmAudio;
+    if (!audio) {
+      audio = document.createElement("audio");
+      audio.id = "bgm-audio";
+      audio.preload = "none";
+      audio.loop = true;
+      audio.setAttribute("playsinline", "");
+      audio.referrerPolicy = "origin";
+      window.__deadcatBgmAudio = audio;
+    }
+    if (!audio.src && dock.dataset.src) audio.src = dock.dataset.src;
+    if (!audio.isConnected) document.body.appendChild(audio);
 
     const KEY = dock.dataset.key || "deadcat-bgm";
-    audio.src = dock.dataset.src || "";
 
     const TARGET = 0.65; // 背景音乐不该盖过一切
     let fadeTimer = null;
@@ -189,11 +204,12 @@ const BGM_ARTIST = "陈粒";
       btn.setAttribute("aria-label", playing ? "暂停背景音乐" : "播放背景音乐：陈粒《虚拟》");
     }
 
-    btn.addEventListener("click", async () => {
+    const onToggle = async () => {
       if (audio.paused) {
         audio.volume = 0;
         try {
           await audio.play();
+          window.__deadcatBgmWantPlay = true;
           fadeTo(TARGET);
           paint(true);
           try { localStorage.setItem(KEY, "on"); } catch {}
@@ -203,14 +219,32 @@ const BGM_ARTIST = "陈粒";
       } else {
         fadeTo(0, 320);
         setTimeout(() => audio.pause(), 300);
+        window.__deadcatBgmWantPlay = false;
         paint(false);
         try { localStorage.setItem(KEY, "off"); } catch {}
       }
-    });
+    };
+
+    // 切页时这段脚本会重新跑；浮岛元素是 persist 的，不挡一次就会叠出第二个监听
+    if (btn.dataset.bgmBound !== "1") {
+      btn.dataset.bgmBound = "1";
+      btn.addEventListener("click", onToggle);
+    }
 
     // 上次开着的话不自动响（浏览器会拦，也不礼貌），只把按钮摆成待播状态
     let remembered = "off";
     try { remembered = localStorage.getItem(KEY) || "off"; } catch {}
     if (remembered === "on") paint(false);
+    // 切页后浮岛还在播的话，按钮得继续显示成"正在播"
+    if (!audio.paused) paint(true);
+    // 有些浏览器在节点被摘下来那一刻会顺手暂停——记住"本来在播"，挂回去再续上
+    if (window.__deadcatBgmWantPlay && audio.paused && audio.src) {
+      audio.play().then(() => { audio.volume = TARGET; paint(true); }).catch(() => {});
+    }
+    };
+
+    // ClientRouter 切页时组件脚本不会重跑 —— 靠 astro:page-load 每页重新初始化
+    document.addEventListener("astro:page-load", boot);
+    boot();
   })();
 </script>
