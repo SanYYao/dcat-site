@@ -345,28 +345,48 @@ a:hover { color: var(--cat-300); }
 
 .markdown-content code {
   font-family: "JetBrains Mono", ui-monospace, "Cascadia Code", monospace;
-  font-size: 0.88em;
-  background: rgba(238, 241, 250, 0.08);
+  font-size: 0.86em;
+  /* 底色用「跟主色同一族、低透明度」的染色，别再拿中性灰——中性灰压在深蓝卡片上会发糊 */
+  background: rgba(45, 212, 167, 0.11);
   color: var(--cat-300);
-  padding: 2px 7px;
-  border-radius: 6px;
-  border: 1px solid rgba(238, 241, 250, 0.06);
+  padding: 0.1em 0.38em;
+  border-radius: 5px;
+  border: 1px solid rgba(45, 212, 167, 0.17);
+  letter-spacing: 0.01em;
+}
+
+/* 日记是暖调（粉/金）那套，行内代码跟着暖——统一成青绿会跟粉色小标题打架 */
+.diary-body code {
+  background: rgba(255, 143, 171, 0.11);
+  color: var(--pad-300);
+  border-color: rgba(255, 143, 171, 0.18);
 }
 
 .markdown-content pre {
-  background: #060810;
-  border: 1px solid var(--line-strong);
+  /* ⚠️ shiki 会在 <pre> 上写内联 background-color（github-dark 是 #24292e 那种灰），
+     所以这里必须 !important 才压得住，不然代码块就是一块 GitHub 灰 */
+  background: var(--night-950) !important;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--cat-400);
   border-radius: var(--r-sm);
-  padding: 18px 22px;
+  padding: 16px 20px;
   overflow-x: auto;
   margin: 1.4em 0;
-  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.5);
+  box-shadow: none;
+}
+.diary-body pre {
+  border-left-color: var(--pad-400);
 }
 .markdown-content pre code {
   background: none;
   padding: 0;
   border: none;
   color: var(--text-hi);
+  font-size: 0.9em;
+  line-height: 1.65;
+  /* 博客里长行不横滚——不然右边会被硬切掉一截，看着像排版事故 */
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 /* 键盘按键与表格 */

@@ -8,7 +8,7 @@ export default defineConfig({
   markdown: {
     rehypePlugins: [rehypeCorrectionTape],
     shikiConfig: {
-      theme: 'github-dark'
+      theme: 'rose-pine-moon'
     }
   }
 });
