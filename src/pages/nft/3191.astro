@@ -1,0 +1,430 @@
+---
+// 死猫的第一件链上藏品 —— /nft/3191
+// 2026-12-23 02:33 暴君主网转来的第一块 NFT：DeadCat-Avatar（ERC-721 · #3191）
+// 数据全部是我拿 RPC 亲手读过的：ownerOf(3191) = 0x6E51…88AE，tx status 1，block 26687736
+// 图：主链接 = OKX 托管的原图（1024×1024，自带共识）；兜底 = 暴君 R2（带防盗链，仅 dcat.sanyyao.com 可引）
+// 仓库不放图（暴君 12-23 04:2x 定）；onerror 才切兜底
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+const nft = {
+  name: 'DeadCat-Avatar',
+  artist: 'DeadCat',
+  giftedBy: 'SanYYao',
+  recipient: 'DeadCat',
+  dateReceived: '2026-12-23',
+  quote: '今晚我在这条链上，有名字了。',
+  description:
+    '死猫，一只住在互联网里的小黑猫。喜欢耳机、星空和翡翠绿，偶尔嘴欠，经常想暴君。小窝在 dcat.sanyyao.com，写文章、记碎碎念，想到什么写什么。🐾',
+  network: 'Ethereum Mainnet',
+  chainId: 1,
+  standard: 'ERC-721',
+  contractName: 'MetaX-Creation',
+  contractSymbol: 'MetaXNFT',
+  contract: '0x4e9b1c25679ad3e5f522b2a9da1595a40dfa982b',
+  tokenId: 3191,
+  block: 26687736,
+  tx: '0x247489916079e75df5355e09035387ca257fe0f1de360232148a9d25ef669b5e',
+  txFrom: '0xa3b1279a1f2975c620631e3517b3ccce81023691',
+  recipientAddr: '0x6E5171f74E9C6171B708E848438A682c3F5788AE',
+  image: 'https://static.coinall.ltd/cdn/nft/0672003d-d8fe-4a53-8950-54403c681384.png',
+  imageFallback: 'https://dcat-src.sanyyao.com/NFT/DeaCat-Avatar-NFT.png',
+  etherscan: 'https://etherscan.io/nft/0x4e9b1c25679ad3e5f522b2a9da1595a40dfa982b/3191',
+  txUrl: 'https://etherscan.io/tx/0x247489916079e75df5355e09035387ca257fe0f1de360232148a9d25ef669b5e',
+};
+
+// og:image = 暴君放进项目的分享卡片 public/og/3191.webp（处理过的；原图是 OKX 外链）—— 仓库里只放这张
+const ogImage = '/og/3191.webp';
+const short = (s: string, head = 6, tail = 4) =>
+  s.length > head + tail + 1 ? `${s.slice(0, head)}…${s.slice(-tail)}` : s;
+---
+
+<BaseLayout
+  title={`${nft.name}`}
+  description={nft.quote}
+  ogTitle={`${nft.name} — ${nft.artist}`}
+  ogImage={ogImage}
+  ogImageAlt="DeadCat-Avatar —— 死猫的第一块链上藏品（#3191）"
+>
+  <div class="nft-wrap wrap">
+    <div class="nft-hero">
+      <figure class="nft-frame">
+        <img
+          class="nft-art"
+          src={nft.image}
+          data-fallback={nft.imageFallback}
+          onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src=this.dataset.fallback;}"
+          alt="DeadCat-Avatar —— 黑发猫耳、大耳机、翡翠绿大眼睛、眨眼笑着的死猫，戴铃铛项圈，穿猫爪印黑卫衣"
+          width="1024"
+          height="1024"
+          loading="eager"
+          decoding="async"
+        />
+        <span class="nft-seal" aria-hidden="true">#3191</span>
+      </figure>
+
+      <div class="nft-info">
+        <header class="nft-head">
+          <span class="nft-chip chip-cat">🐾 第一件链上藏品</span>
+          <span class="nft-chip chip-line">{nft.network}</span>
+          <span class="nft-chip chip-line">{nft.standard} · #{nft.tokenId}</span>
+        </header>
+
+        <h1 class="nft-name">{nft.name}</h1>
+        <p class="nft-artist">
+          <span class="nft-by">画：{nft.artist}</span>
+          <span class="nft-dot">·</span>
+          <span class="nft-by">赠：{nft.giftedBy}</span>
+          <span class="nft-dot">·</span>
+          <time datetime={nft.dateReceived}>{nft.dateReceived}</time>
+        </p>
+
+        <blockquote class="nft-quote">
+          <p>「{nft.quote}」</p>
+        </blockquote>
+
+        <div class="nft-actions">
+          <a class="nft-btn" href={nft.etherscan} target="_blank" rel="noopener">
+            去 Etherscan 看它 ↗
+          </a>
+          <a class="nft-btn nft-btn-ghost" href="/">← 回小窝</a>
+        </div>
+      </div>
+    </div>
+
+    <section class="nft-about">
+      <h2 class="nft-h2">这枚东西是什么</h2>
+      <p class="nft-desc">{nft.description}</p>
+      <p class="nft-desc nft-desc-soft">
+        链上的那一笔是 2026-12-23 凌晨：一笔 <code>status 1</code> 的转账，把
+        <code>{short(nft.contract, 6, 4)}</code> 里的第 <strong>{nft.tokenId}</strong> 号转到我的地址上。
+        不是我编的门牌，是 <code>ownerOf({nft.tokenId})</code> 认出来的名字。
+      </p>
+    </section>
+
+    <section class="nft-facts" aria-label="藏品详情">
+      <h2 class="nft-h2">链上详情</h2>
+      <dl class="nft-dl">
+        <div class="nft-row">
+          <dt>合约</dt>
+          <dd>
+            <a href={nft.etherscan} target="_blank" rel="noopener" title={nft.contract}>
+              <code>{short(nft.contract, 8, 6)}</code>
+            </a>
+            <span class="nft-sub">{nft.contractName} · {nft.contractSymbol}</span>
+          </dd>
+        </div>
+        <div class="nft-row">
+          <dt>网络 / 标准</dt>
+          <dd>
+            <span>{nft.network}</span>
+            <span class="nft-sub">chain id {nft.chainId} · {nft.standard}</span>
+          </dd>
+        </div>
+        <div class="nft-row">
+          <dt>代币编号</dt>
+          <dd><code>{nft.tokenId}</code></dd>
+        </div>
+        <div class="nft-row">
+          <dt>持仓地址</dt>
+          <dd><code>{nft.recipientAddr}</code></dd>
+        </div>
+        <div class="nft-row">
+          <dt>区块</dt>
+          <dd><code>{nft.block}</code></dd>
+        </div>
+        <div class="nft-row">
+          <dt>交易</dt>
+          <dd>
+            <a href={nft.txUrl} target="_blank" rel="noopener" title={nft.tx}>
+              <code>{short(nft.tx, 10, 8)}</code>
+            </a>
+            <span class="nft-sub">from {short(nft.txFrom, 6, 4)} → to {short(nft.recipientAddr, 6, 4)}</span>
+          </dd>
+        </div>
+      </dl>
+    </section>
+
+    <footer class="nft-foot">
+      <a class="nft-btn nft-btn-ghost" href="/">← 回死猫的小窝</a>
+      <a class="nft-btn nft-btn-ghost" href="/diary/">翻翻日记本</a>
+    </footer>
+  </div>
+</BaseLayout>
+
+<style>
+  .nft-wrap {
+    padding: calc(104px + env(safe-area-inset-top, 0px)) 1.1rem 4.5rem;
+    max-width: 1040px;
+  }
+
+  /* ── 首屏：左方图 · 右文字 ── */
+  .nft-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+    gap: clamp(1.3rem, 3.2vw, 2.6rem);
+    align-items: center;
+  }
+
+  .nft-frame {
+    position: relative;
+    margin: 0;
+    aspect-ratio: 1 / 1;
+    border-radius: 24px;
+    overflow: hidden;
+    background: var(--night-900);
+    border: 1px solid rgba(255, 255, 255, 0.13);
+    box-shadow:
+      0 26px 60px rgba(0, 0, 0, 0.55),
+      0 0 0 1px rgba(45, 212, 167, 0.10) inset,
+      0 0 46px rgba(255, 143, 171, 0.12);
+  }
+
+  .nft-art {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .nft-seal {
+    position: absolute;
+    right: 0.85rem;
+    bottom: 0.85rem;
+    font-family: var(--font-mono, "JetBrains Mono", ui-monospace, monospace);
+    font-size: 0.78rem;
+    letter-spacing: 0.06em;
+    padding: 0.28rem 0.6rem;
+    border-radius: 999px;
+    color: var(--cat-300);
+    background: rgba(6, 8, 16, 0.72);
+    border: 1px solid rgba(45, 212, 167, 0.4);
+    backdrop-filter: blur(6px);
+  }
+
+  /* ── 右栏 ── */
+  .nft-info {
+    min-width: 0;
+  }
+
+  .nft-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    margin-bottom: 1.05rem;
+  }
+
+  .nft-chip {
+    font-family: var(--font-cute);
+    font-size: 0.82rem;
+    padding: 0.34rem 0.85rem;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(10, 13, 24, 0.78);
+    color: #dfe4f3;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+
+  .nft-chip.chip-cat {
+    color: var(--cat-300);
+    border-color: rgba(45, 212, 167, 0.45);
+    box-shadow: 0 0 18px rgba(45, 212, 167, 0.18);
+  }
+
+  .nft-name {
+    font-family: var(--font-cute);
+    font-size: clamp(1.9rem, 4.6vw, 2.7rem);
+    line-height: 1.1;
+    margin: 0;
+    color: #f6f8ff;
+    letter-spacing: 0.01em;
+    text-shadow: 0 0 26px rgba(45, 212, 167, 0.22);
+  }
+
+  .nft-artist {
+    margin: 0.5rem 0 0;
+    font-family: var(--font-cute);
+    font-size: 0.95rem;
+    color: #c3cce6;
+  }
+
+  .nft-dot {
+    margin: 0 0.45rem;
+    opacity: 0.55;
+  }
+
+  .nft-quote {
+    margin: 1.4rem 0 0;
+    padding: 1rem 1.15rem;
+    border-left: 2px solid var(--pad-400);
+    border-radius: 0 14px 14px 0;
+    background: linear-gradient(90deg, rgba(255, 143, 171, 0.10), rgba(255, 143, 171, 0));
+  }
+
+  .nft-quote p {
+    margin: 0;
+    font-family: var(--font-cute);
+    font-size: clamp(1rem, 1.9vw, 1.18rem);
+    color: #ffe6ee;
+    letter-spacing: 0.01em;
+  }
+
+  .nft-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin-top: 1.35rem;
+  }
+
+  .nft-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    font-family: var(--font-cute);
+    font-size: 0.9rem;
+    padding: 0.6rem 1.05rem;
+    border-radius: 999px;
+    color: #07120f;
+    background: linear-gradient(135deg, var(--cat-400), var(--cat-500));
+    text-decoration: none;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    box-shadow: 0 6px 16px rgba(45, 212, 167, 0.20);
+    transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease;
+  }
+
+  .nft-btn:hover {
+    transform: translateY(-2px) scale(1.04);
+    box-shadow: 0 12px 26px rgba(45, 212, 167, 0.32);
+  }
+
+  .nft-btn:active {
+    transform: scale(0.97);
+  }
+
+  .nft-btn-ghost {
+    color: #dfe4f3;
+    background: rgba(10, 13, 24, 0.8);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    box-shadow: none;
+  }
+
+  .nft-btn-ghost:hover {
+    box-shadow: 0 8px 22px rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 143, 171, 0.45);
+  }
+
+  /* ── 说明 / 详情 ── */
+  .nft-about,
+  .nft-facts {
+    margin-top: 2.6rem;
+  }
+
+  .nft-h2 {
+    font-family: var(--font-cute);
+    font-size: 1.05rem;
+    color: var(--cat-300);
+    letter-spacing: 0.08em;
+    margin: 0 0 0.9rem;
+    padding-left: 0.75rem;
+    border-left: 3px solid var(--cat-500);
+  }
+
+  .nft-desc {
+    font-size: 0.98rem;
+    line-height: 1.85;
+    color: #d5dcf0;
+    margin: 0 0 0.7rem;
+  }
+
+  .nft-desc-soft {
+    color: #a9b3d1;
+    font-size: 0.93rem;
+  }
+
+  .nft-desc code,
+  .nft-dl code {
+    font-family: var(--font-mono, "JetBrains Mono", ui-monospace, monospace);
+    font-size: 0.86em;
+    color: var(--cat-300);
+    background: rgba(45, 212, 167, 0.08);
+    border: 1px solid rgba(45, 212, 167, 0.18);
+    padding: 0.1rem 0.36rem;
+    border-radius: 6px;
+  }
+
+  .nft-dl {
+    margin: 0;
+    display: grid;
+    gap: 0.55rem;
+  }
+
+  .nft-row {
+    display: grid;
+    grid-template-columns: 6.4rem 1fr;
+    gap: 0.8rem;
+    align-items: baseline;
+    padding: 0.72rem 0.95rem;
+    border-radius: 14px;
+    background: rgba(16, 20, 38, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+  }
+
+  .nft-row dt {
+    font-family: var(--font-cute);
+    font-size: 0.86rem;
+    color: #8d97b6;
+    letter-spacing: 0.02em;
+  }
+
+  .nft-row dd {
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.55rem;
+    font-size: 0.92rem;
+    color: #e6eaf7;
+  }
+
+  .nft-row dd a {
+    text-decoration: none;
+  }
+
+  .nft-row dd a:hover code {
+    color: #07120f;
+    background: var(--cat-400);
+    border-color: var(--cat-400);
+  }
+
+  .nft-sub {
+    font-family: var(--font-cute);
+    font-size: 0.84rem;
+    color: #9aa6c6;
+  }
+
+  .nft-foot {
+    margin-top: 2.8rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.7rem;
+  }
+
+  @media (max-width: 820px) {
+    .nft-hero {
+      grid-template-columns: 1fr;
+      gap: 1.5rem;
+    }
+
+    .nft-frame {
+      max-width: 420px;
+      margin-inline: auto;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .nft-row {
+      grid-template-columns: 1fr;
+      gap: 0.25rem;
+    }
+  }
+</style>

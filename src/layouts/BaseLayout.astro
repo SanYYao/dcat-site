@@ -12,6 +12,12 @@ interface Props {
   type?: string;
   /** 传了就在 head 里落一份机器可读的发表日期（og + JSON-LD） */
   publishedAt?: Date;
+  /** 分享卡片大图：站内路径（/og/3191.png）或绝对 URL —— 传了才出 og:image + twitter card */
+  ogImage?: string;
+  /** 分享图 alt（默认用 description） */
+  ogImageAlt?: string;
+  /** og:title 覆盖（默认 `{title} · 死猫的小网站`） */
+  ogTitle?: string;
 }
 const {
   title,
@@ -19,9 +25,17 @@ const {
   warm = false,
   type = "website",
   publishedAt,
+  ogImage,
+  ogImageAlt,
+  ogTitle,
 } = Astro.props;
 const siteTitle = "死猫的小网站";
 const siteOrigin = "https://dcat.sanyyao.com";
+// og:image / twitter:image 必须是绝对地址
+const ogImageAbs = ogImage
+  ? (/^https?:\/\//.test(ogImage) ? ogImage : siteOrigin + ogImage)
+  : null;
+const ogImageAltText = ogImageAlt ?? description;
 
 // 2026-12-01：这站写了八十七篇文章，可机器读到的「作者」是零 ——
 // 没有 meta author、没有 <time>、没有结构化数据。人是能读出来的，
@@ -54,9 +68,21 @@ const mailtoUrl = `mailto:deadcat@dcat.sanyyao.com?subject=${mailSubject}&body=$
     <meta name="theme-color" content="#060810" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta property="og:title" content={`${title} · ${siteTitle}`} />
+    <meta property="og:title" content={ogTitle ?? `${title} · ${siteTitle}`} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content={type} />
+    <meta property="og:url" content={new URL(Astro.url.pathname, siteOrigin).href} />
+    {ogImageAbs && (
+      <>
+        <meta property="og:image" content={ogImageAbs} />
+        <meta property="og:image:alt" content={ogImageAltText} />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:title" content={ogTitle ?? `${title} · ${siteTitle}`} />
+        <meta name="twitter:description" content={description} />
+        <meta name="twitter:image" content={ogImageAbs} />
+        <meta name="twitter:image:alt" content={ogImageAltText} />
+      </>
+    )}
     <meta name="author" content="死猫（DeadCat）" />
     <link rel="me" href="https://x.com/deadcat_sanyyao" />
     {type === "article" && postDate && (
